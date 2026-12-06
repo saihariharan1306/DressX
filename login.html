@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | DressX</title>
+</head>
+<body>
+  <script src="/js/dressx-client.js"></script>
+  <script>
+  (() => {
+    const initializeLogin = () => {
+      const styles = document.createElement("style");
+      styles.textContent = `
+        :root {
+          --ink: #17171c;
+          --muted: #72727c;
+          --cream: #f7f7f3;
+          --line: #e6e6de;
+          --lime: #dff36a;
+          --white: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          font-family: Inter, Arial, sans-serif;
+          color: var(--ink);
+          background: var(--cream);
+        }
+        .login-shell {
+          min-height: 100vh;
+          display: grid;
+          grid-template-columns: 1.08fr 0.92fr;
+        }
+        .fashion-showcase {
+          position: relative;
+          padding: 40px 48px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          color: var(--white);
+          background:
+            linear-gradient(165deg, rgba(23, 23, 28, 0.32) 0%, rgba(23, 23, 28, 0.86) 100%),
+            url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=85') center/cover;
+          overflow: hidden;
+        }
+        .showcase-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .showcase-logo {
+          font-size: 28px;
+          font-weight: 900;
+          letter-spacing: -1.6px;
+          color: var(--white);
+        }
+        .season-pill {
+          background: var(--lime);
+          color: var(--ink);
+          padding: 7px 14px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .showcase-copy {
+          max-width: 500px;
+          margin: 36px 0;
+        }
+        .showcase-eyebrow {
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.18em;
+          color: rgba(255, 255, 255, 0.78);
+          margin-bottom: 16px;
+        }
+        .showcase-copy h2 {
+          margin: 0 0 18px;
+          font-size: clamp(38px, 4.4vw, 60px);
+          line-height: 0.96;
+          letter-spacing: -2.5px;
+        }
+        .showcase-copy p {
+          margin: 0;
+          color: rgba(255, 255, 255, 0.82);
+          line-height: 1.65;
+          font-size: 15px;
+        }
+        .lookbook-strip {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .lookbook-chip {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 10px;
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.12);
+          backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .lookbook-chip img {
+          width: 44px;
+          height: 52px;
+          border-radius: 8px;
+          object-fit: cover;
+          flex-shrink: 0;
+        }
+        .lookbook-chip strong {
+          display: block;
+          font-size: 12px;
+          line-height: 1.3;
+        }
+        .lookbook-chip span {
+          font-size: 11px;
+          color: var(--lime);
+          font-weight: 700;
+        }
+        .auth-panel {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          padding: 32px 28px;
+        }
+        .login-navigation {
+          width: min(100%, 430px);
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 14px;
+          margin-bottom: 20px;
+          font-size: 13px;
+        }
+        .login-navigation a {
+          color: var(--ink);
+          text-decoration: none;
+          font-weight: 600;
+          padding-bottom: 3px;
+          border-bottom: 1.5px solid transparent;
+        }
+        .login-navigation a:hover {
+          border-bottom-color: var(--ink);
+        }
+        .auth-card {
+          width: min(100%, 430px);
+          padding: 36px;
+          background: var(--white);
+          border: 1px solid var(--line);
+          border-radius: 22px;
+          box-shadow: 0 18px 44px rgba(23, 23, 28, 0.06);
+        }
+        .auth-tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          background: var(--cream);
+          padding: 4px;
+          border-radius: 999px;
+          margin-bottom: 24px;
+        }
+        .auth-tab {
+          border: 0;
+          background: transparent;
+          color: var(--muted);
+          padding: 10px 14px;
+          border-radius: 999px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.2s, color 0.2s;
+        }
+        .auth-tab.active {
+          background: var(--ink);
+          color: var(--white);
+        }
+        .auth-card h1 {
+          margin: 0 0 6px;
+          font-size: 28px;
+          letter-spacing: -1px;
+        }
+        .login-subtitle {
+          margin: 0 0 24px;
+          color: var(--muted);
+          font-size: 14px;
+          line-height: 1.5;
+        }
+        .login-field {
+          display: block;
+          margin: 0 0 16px;
+          font-size: 13px;
+          font-weight: 600;
+        }
+        .login-field input {
+          display: block;
+          width: 100%;
+          margin-top: 7px;
+          padding: 12px 14px;
+          border: 1px solid var(--line);
+          border-radius: 12px;
+          font: inherit;
+          font-weight: 400;
+          background: #fcfcfa;
+        }
+        .login-field input:focus {
+          outline: 2px solid var(--ink);
+          outline-offset: 1px;
+          border-color: var(--ink);
+          background: var(--white);
+        }
+        .login-options {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin: 0 0 18px;
+          font-size: 13px;
+        }
+        .login-options label {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          cursor: pointer;
+        }
+        .login-options a,
+        .login-signup a {
+          color: var(--ink);
+          font-weight: 600;
+          text-decoration: none;
+        }
+        .login-options a:hover,
+        .login-signup a:hover {
+          text-decoration: underline;
+        }
+        .login-submit {
+          width: 100%;
+          padding: 14px;
+          border: 0;
+          border-radius: 999px;
+          background: var(--ink);
+          color: var(--white);
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.15s, background 0.2s;
+        }
+        .login-submit:hover { background: #2a2a33; }
+        .login-submit:active { transform: scale(0.99); }
+        .login-submit:disabled { opacity: 0.65; cursor: wait; }
+        .login-message {
+          min-height: 18px;
+          margin: 0 0 12px;
+          color: #b91c1c;
+          font-size: 13px;
+        }
+        .login-message.success {
+          color: #15803d;
+          font-weight: 600;
+        }
+        .login-signup {
+          margin: 18px 0 0;
+          text-align: center;
+          color: var(--muted);
+          font-size: 13px;
+        }
+        .auth-divider {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin: 20px 0 14px;
+          color: var(--muted);
+          font-size: 12px;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: var(--line);
+        }
+        .guest-btn {
+          width: 100%;
+          padding: 12px 16px;
+          border: 1px solid var(--line);
+          border-radius: 999px;
+          background: var(--cream);
+          color: var(--ink);
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.2s, border-color 0.2s;
+        }
+        .guest-btn:hover {
+          background: var(--lime);
+          border-color: var(--lime);
+        }
+        @media (max-width: 960px) {
+          .login-shell {
+            grid-template-columns: 1fr;
+          }
+          .fashion-showcase {
+            padding: 28px 22px;
+            min-height: 290px;
+          }
+          .lookbook-strip {
+            display: none;
+          }
+          .auth-card {
+            padding: 28px 22px;
+          }
+        }
+      `;
+      document.head.appendChild(styles);
+
+      const page = document.createElement("main");
+      page.className = "login-shell";
+      page.innerHTML = `
+        <section class="fashion-showcase" aria-label="DressX Editorial">
+          <div class="showcase-top">
+            <div class="showcase-logo">DressX</div>
+            <span class="season-pill">SS 2026 Collection</span>
+          </div>
+          <div class="showcase-copy">
+            <div class="showcase-eyebrow">Modern Wardrobe · Tailored Essentials</div>
+            <h2>Dressed for every chapter.</h2>
+            <p>Fluid silk dresses, breathable linen blazers, and architectural layers designed to move seamlessly from morning light to evening plans.</p>
+          </div>
+          <div class="lookbook-strip">
+            <div class="lookbook-chip">
+              <img src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=300&q=80" alt="Silk column dress">
+              <div><strong>Silk Column Dress</strong><span>₹3,499</span></div>
+            </div>
+            <div class="lookbook-chip">
+              <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80" alt="Relaxed overshirt">
+              <div><strong>Relaxed Overshirt</strong><span>₹1,899</span></div>
+            </div>
+            <div class="lookbook-chip">
+              <img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=300&q=80" alt="Mini shoulder bag">
+              <div><strong>Mini Shoulder Bag</strong><span>₹2,299</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="auth-panel">
+          <nav class="login-navigation" aria-label="Store navigation">
+            <a href="index.html">New arrivals</a>
+            <a href="Women.html">Women</a>
+            <a href="Men.html">Men</a>
+            <a href="Accessories.html">Accessories</a>
+          </nav>
+
+          <div class="auth-card">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+              <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true">Sign in</button>
+              <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Create account</button>
+            </div>
+
+            <div id="login-view">
+              <h1 id="login-title">Welcome back</h1>
+              <p class="login-subtitle">Sign in to add pieces to your bag and track your orders.</p>
+              <form id="login-form">
+                <label class="login-field" for="login-email">Email address
+                  <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+                </label>
+                <label class="login-field" for="login-password">Password
+                  <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Enter your password">
+                </label>
+                <div class="login-options">
+                  <label><input name="remember" type="checkbox"> Remember me</label>
+                  <a href="#forgot-password" id="forgot-password-link">Forgot password?</a>
+                </div>
+                <p class="login-message" id="login-message" role="alert" aria-live="polite"></p>
+                <button class="login-submit" type="submit">Sign in</button>
+              </form>
+              <p class="login-signup">New to DressX? <a href="#register" id="show-register">Create an account</a></p>
+            </div>
+
+            <div id="register-view" hidden>
+              <h1 id="register-title">Join DressX</h1>
+              <p class="login-subtitle">Create your wardrobe profile for express checkout and saved edits.</p>
+              <form id="register-form">
+                <label class="login-field" for="register-name">Full name
+                  <input id="register-name" name="name" type="text" autocomplete="name" required placeholder="Your name">
+                </label>
+                <label class="login-field" for="register-email">Email address
+                  <input id="register-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+                </label>
+                <label class="login-field" for="register-password">Password
+                  <input id="register-password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
+                </label>
+                <p class="login-message" id="register-message" role="alert" aria-live="polite"></p>
+                <button class="login-submit" type="submit">Create account</button>
+              </form>
+              <p class="login-signup">Already have an account? <a href="#login" id="show-login">Sign in</a></p>
+            </div>
+
+            <div class="auth-divider">or</div>
+            <button type="button" class="guest-btn" id="guest-browse">Continue as guest →</button>
+          </div>
+        </section>
+      `;
+      document.body.replaceChildren(page);
+
+      const loginView = page.querySelector("#login-view");
+      const registerView = page.querySelector("#register-view");
+      const tabLogin = page.querySelector("#tab-login");
+      const tabRegister = page.querySelector("#tab-register");
+      const form = page.querySelector("#login-form");
+      const message = page.querySelector("#login-message");
+      const button = form.querySelector(".login-submit");
+      const registerForm = page.querySelector("#register-form");
+      const registerMessage = page.querySelector("#register-message");
+
+      const getSafeRedirect = () => {
+        const raw = new URLSearchParams(window.location.search).get("redirect");
+        return raw && /^[a-zA-Z0-9_-]+\.html$/.test(raw) ? raw : "index.html";
+      };
+
+      const toggleRegistration = (show) => {
+        loginView.hidden = show;
+        registerView.hidden = !show;
+        tabLogin.classList.toggle("active", !show);
+        tabRegister.classList.toggle("active", show);
+        tabLogin.setAttribute("aria-selected", String(!show));
+        tabRegister.setAttribute("aria-selected", String(show));
+        (show ? page.querySelector("#register-name") : page.querySelector("#login-email")).focus();
+      };
+
+      tabLogin.addEventListener("click", () => toggleRegistration(false));
+      tabRegister.addEventListener("click", () => toggleRegistration(true));
+      page.querySelector("#show-register").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleRegistration(true);
+      });
+      page.querySelector("#show-login").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleRegistration(false);
+      });
+
+      page.querySelector("#guest-browse").addEventListener("click", async () => {
+        await window.DressX.enterGuestMode();
+        window.location.href = "index.html";
+      });
+
+      page.querySelectorAll(".login-navigation a").forEach((link) => {
+        link.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const href = link.getAttribute("href");
+          const me = await window.DressX.getMe();
+          if (!me.authenticated) {
+            await window.DressX.enterGuestMode();
+          }
+          window.location.href = href;
+        });
+      });
+
+      page.querySelector("#forgot-password-link").addEventListener("click", async (event) => {
+        event.preventDefault();
+        const email = page.querySelector("#login-email").value.trim();
+        message.classList.remove("success");
+        if (!email) {
+          message.textContent = "Enter your email above first, then click Forgot password.";
+          page.querySelector("#login-email").focus();
+          return;
+        }
+        try {
+          const res = await fetch("/api/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ email })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || "Unable to send reset request.");
+          message.textContent = data.message;
+          message.classList.add("success");
+        } catch (err) {
+          message.textContent = err.message;
+        }
+      });
+
+      registerForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        registerMessage.textContent = "";
+        registerMessage.classList.remove("success");
+        const registerButton = registerForm.querySelector("button[type='submit']");
+        registerButton.disabled = true;
+        registerButton.textContent = "Creating account…";
+        const formData = new FormData(registerForm);
+        try {
+          const response = await fetch(window.REGISTER_ENDPOINT || "/api/register", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              name: formData.get("name"),
+              email: formData.get("email"),
+              password: formData.get("password")
+            })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.message || "Unable to create your account.");
+          window.DressX.setGuestMode(false);
+          registerMessage.textContent = result.message || "Account created successfully! Redirecting…";
+          registerMessage.classList.add("success");
+          setTimeout(() => { window.location.href = getSafeRedirect(); }, 700);
+        } catch (error) {
+          registerMessage.textContent = error.message || "Unable to register. Please try again.";
+        } finally {
+          registerButton.disabled = false;
+          registerButton.textContent = "Create account";
+        }
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        message.textContent = "";
+        message.classList.remove("success");
+        button.disabled = true;
+        button.textContent = "Signing in…";
+
+        const formData = new FormData(form);
+        try {
+          const response = await fetch(window.LOGIN_ENDPOINT || "/api/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              email: formData.get("email"),
+              password: formData.get("password"),
+              remember: formData.has("remember")
+            })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.message || "Email or password is incorrect.");
+
+          window.DressX.setGuestMode(false);
+          message.textContent = result.message || "You are logged in successfully! Happy shopping.";
+          message.classList.add("success");
+          setTimeout(() => { window.location.href = getSafeRedirect(); }, 700);
+        } catch (error) {
+          message.textContent = error.message || "Unable to sign in. Please try again.";
+        } finally {
+          button.disabled = false;
+          button.textContent = "Sign in";
+        }
+      });
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initializeLogin, { once: true });
+    } else {
+      initializeLogin();
+    }
+  })();
+  </script>
+</body>
+</html>

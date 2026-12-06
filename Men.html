@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Men — DressX Modern Ecommerce</title>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <style>
+    :root { --hero-bg: #d4dadf; }
+    .hero-image {
+      background-image: linear-gradient(135deg, rgba(23, 23, 28, 0.08), transparent),
+        url('https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=1200&q=85');
+    }
+  </style>
+</head>
+<body>
+  <div class="announcement">Free shipping on orders over ₹1,999 · New Menswear Drop Live</div>
+  <header>
+    <a class="logo" href="index.html">DressX</a>
+    <nav aria-label="Primary">
+      <a href="index.html">New arrivals</a>
+      <a href="Women.html">Women</a>
+      <a class="active" href="Men.html">Men</a>
+      <a href="Accessories.html">Accessories</a>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="search-btn" type="button" aria-label="Search">⌕</button>
+      <button class="icon-btn" id="account-btn" type="button" aria-label="Account" title="Sign in">♙</button>
+      <button class="cart" type="button" aria-label="Shopping bag">◔<span class="cart-count">0</span></button>
+    </div>
+  </header>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <a href="index.html">New arrivals</a>
+    <a href="Women.html">Women</a>
+    <a class="active" href="Men.html">Men</a>
+    <a href="Accessories.html">Accessories</a>
+    <a href="login.html">Account</a>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">The Men's Edit · 2026</div>
+        <h1>Structured.<br>Effortless.</h1>
+        <p>Architectural outerwear, brushed cotton overshirts, and tailored trousers engineered for daily movement.</p>
+        <div class="hero-actions">
+          <button class="primary" type="button" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop menswear →</button>
+          <a class="ghost-btn" href="Accessories.html">Pair with accessories</a>
+        </div>
+      </div>
+      <div class="hero-image" role="img" aria-label="Men's modern outerwear collection"></div>
+    </section>
+
+    <section id="shop">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2>Men's Collection</h2>
+          <p id="results-count">8 pieces</p>
+        </div>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter men's products">
+            <button class="filter active" type="button" data-subcategory="All">All</button>
+            <button class="filter" type="button" data-subcategory="Outerwear">Outerwear</button>
+            <button class="filter" type="button" data-subcategory="Shirts">Shirts</button>
+            <button class="filter" type="button" data-subcategory="Knitwear">Knitwear</button>
+            <button class="filter" type="button" data-subcategory="Bottoms">Bottoms</button>
+          </div>
+          <select id="sort-select" class="sort-select" aria-label="Sort products">
+            <option value="default">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="newest">Newest First</option>
+          </select>
+        </div>
+      </div>
+      <div class="products" id="product-grid"></div>
+    </section>
+
+    <section class="editorial-strip" aria-label="Menswear craftsmanship highlights">
+      <article class="editorial-card">
+        <span>Fabrication</span>
+        <h3>Organic Cotton &amp; Merino</h3>
+        <p>Long-staple brushed twill and fine-gauge merino wool chosen for structure, breathability, and drape.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Tailoring</span>
+        <h3>Relaxed Architectural Cuts</h3>
+        <p>Clean shoulder lines and easy proportions built to layer seamlessly from studio mornings to evening dinners.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Delivery</span>
+        <h3>Express Dispatch &amp; Returns</h3>
+        <p>Complimentary shipping on orders over ₹1,999 with 30-day hassle-free exchanges on every size.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="overlay"></div>
+
+  <aside class="cart-panel" aria-label="Shopping bag">
+    <div class="panel-head">
+      <h2 style="font-size:24px;">Your Bag</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close bag">×</button>
+    </div>
+    <div class="cart-items"></div>
+    <div class="cart-summary-row"><span>Subtotal</span><span class="subtotal-price">₹0</span></div>
+    <div class="cart-summary-row"><span>Shipping (Free over ₹1,999)</span><span class="shipping-price">₹0</span></div>
+    <div class="cart-total"><span>Total</span><span class="total-price">₹0</span></div>
+    <button class="checkout-btn" id="open-checkout-btn" type="button">Proceed to checkout</button>
+    <form class="checkout-area" id="checkout-form" style="display:none">
+      <h3 class="payment-title">Delivery &amp; Payment</h3>
+      <input class="checkout-field" id="checkout-name" type="text" placeholder="Full name" required>
+      <input class="checkout-field" id="checkout-email" type="email" placeholder="Email for receipt" required>
+      <input class="checkout-field" id="checkout-address" type="text" placeholder="Shipping address" required>
+      <label class="payment-option"><input type="radio" name="payment" value="UPI" checked> UPI</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Card"> Credit / Debit Card</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Net Banking"> Net Banking</label>
+      <label class="payment-option"><input type="radio" name="payment" value="COD"> Cash on Delivery (COD)</label>
+      <button class="checkout-btn place-order" type="submit">Place order</button>
+    </form>
+  </aside>
+
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-label="Product details">
+    <div class="detail-grid">
+      <img class="detail-img" src="" alt="">
+      <div class="detail-copy">
+        <button class="close-btn" type="button" data-close-panels aria-label="Close details">×</button>
+        <h3 class="detail-name"></h3>
+        <div>
+          <span class="detail-price"></span>
+          <span class="detail-stock"></span>
+        </div>
+        <p class="detail-description"></p>
+        <div style="font-size:12px;font-weight:700;margin-top:14px;">Select size</div>
+        <div class="size-picker"></div>
+        <div class="detail-actions">
+          <button class="buy-btn" type="button">Buy now</button>
+          <button class="add-detail" type="button">Add to cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search catalog">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Search DressX</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close search">×</button>
+    </div>
+    <div class="search-input-wrap">
+      <input class="search-input" type="search" placeholder="Search shirts, jackets, bags, watches…">
+    </div>
+    <div class="search-results"></div>
+  </div>
+
+  <div class="account-modal" role="dialog" aria-modal="true" aria-label="Account and orders">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Your Account</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close account">×</button>
+    </div>
+    <div class="account-body" style="margin-top:16px;"></div>
+  </div>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/dressx-client.js"></script>
+  <script src="/js/storefront-ui.js"></script>
+  <script>
+    window.initDressXCollectionPage({
+      category: 'Men',
+      fallbackProducts: [
+        {
+          id: 2,
+          name: 'Relaxed overshirt',
+          category: 'Men',
+          subcategory: 'Shirts',
+          price: 1899,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=85',
+          alt: "Neutral men's overshirt",
+          description: 'Cut from brushed organic cotton twill with twin chest pockets and tonal corozo buttons.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 30,
+        },
+        {
+          id: 9,
+          name: 'Tailored Wool Overcoat',
+          category: 'Men',
+          subcategory: 'Outerwear',
+          price: 4999,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's tailored wool overcoat",
+          description: 'Double-faced Italian wool blend overcoat with notched lapels and clean minimalist tailoring.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 14,
+        },
+        {
+          id: 10,
+          name: 'Selvedge Denim Jacket',
+          category: 'Men',
+          subcategory: 'Outerwear',
+          price: 3799,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's denim jacket",
+          description: '13oz Japanese selvedge denim trucker jacket with copper hardware and a boxy cut.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 19,
+        },
+        {
+          id: 11,
+          name: 'Pleated Chino Trousers',
+          category: 'Men',
+          subcategory: 'Bottoms',
+          price: 1999,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's pleated chino trousers",
+          description: 'Relaxed tapered chinos in compact cotton gabardine with subtle single front pleats.',
+          sizes: ['28', '30', '32', '34', '36'],
+          stock: 28,
+        },
+        {
+          id: 12,
+          name: 'Merino Crewneck Knit',
+          category: 'Men',
+          subcategory: 'Knitwear',
+          price: 2499,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's crewneck sweater",
+          description: 'Fine-gauge extra-soft merino wool sweater with ribbed cuffs and breathable warmth.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 25,
+        },
+        {
+          id: 13,
+          name: 'Crisp Oxford Shirt',
+          category: 'Men',
+          subcategory: 'Shirts',
+          price: 1499,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's oxford button-down shirt",
+          description: 'Garment-washed oxford cloth shirt with a soft button-down collar and tailored proportions.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 32,
+        },
+        {
+          id: 14,
+          name: 'Relaxed Cargo Pant',
+          category: 'Men',
+          subcategory: 'Bottoms',
+          price: 2199,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's utility cargo trousers",
+          description: 'Utility-inspired ripstop cotton trousers with articulated knees and drawstring hems.',
+          sizes: ['28', '30', '32', '34', '36'],
+          stock: 21,
+        },
+        {
+          id: 15,
+          name: 'Suede Bomber Jacket',
+          category: 'Men',
+          subcategory: 'Outerwear',
+          price: 5499,
+          badge: 'Limited',
+          image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=85',
+          alt: "Men's suede bomber jacket",
+          description: 'Velvety split-suede bomber jacket lined in breathable cupro with two-way silver hardware.',
+          sizes: ['S', 'M', 'L', 'XL'],
+          stock: 10,
+        },
+      ],
+    });
+  </script>
+</body>
+</html>

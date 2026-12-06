@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessories — DressX Modern Ecommerce</title>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <style>
+    :root { --hero-bg: #e5ded3; }
+    .hero-image {
+      background-image: linear-gradient(135deg, rgba(23, 23, 28, 0.06), transparent),
+        url('https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=1200&q=85');
+    }
+  </style>
+</head>
+<body>
+  <div class="announcement">Free shipping on orders over ₹1,999 · Curated Leather &amp; Everyday Objects</div>
+  <header>
+    <a class="logo" href="index.html">DressX</a>
+    <nav aria-label="Primary">
+      <a href="index.html">New arrivals</a>
+      <a href="Women.html">Women</a>
+      <a href="Men.html">Men</a>
+      <a class="active" href="Accessories.html">Accessories</a>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="search-btn" type="button" aria-label="Search">⌕</button>
+      <button class="icon-btn" id="account-btn" type="button" aria-label="Account" title="Sign in">♙</button>
+      <button class="cart" type="button" aria-label="Shopping bag">◔<span class="cart-count">0</span></button>
+    </div>
+  </header>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <a href="index.html">New arrivals</a>
+    <a href="Women.html">Women</a>
+    <a href="Men.html">Men</a>
+    <a class="active" href="Accessories.html">Accessories</a>
+    <a href="login.html">Account</a>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">The Accessories Edit · 2026</div>
+        <h1>Details that<br>complete it.</h1>
+        <p>Full-grain leather carryalls, polarized acetate frames, minimalist timepieces, and tactile finishing touches.</p>
+        <div class="hero-actions">
+          <button class="primary" type="button" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop accessories →</button>
+          <a class="ghost-btn" href="Men.html">Explore menswear</a>
+        </div>
+      </div>
+      <div class="hero-image" role="img" aria-label="Curated leather bags, watches, and eyewear"></div>
+    </section>
+
+    <section id="shop">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2>Accessories</h2>
+          <p id="results-count">8 pieces</p>
+        </div>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter accessories">
+            <button class="filter active" type="button" data-subcategory="All">All</button>
+            <button class="filter" type="button" data-subcategory="Bags">Bags</button>
+            <button class="filter" type="button" data-subcategory="Eyewear">Eyewear</button>
+            <button class="filter" type="button" data-subcategory="Watches">Watches</button>
+            <button class="filter" type="button" data-subcategory="Small Goods">Small Goods</button>
+          </div>
+          <select id="sort-select" class="sort-select" aria-label="Sort products">
+            <option value="default">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="newest">Newest First</option>
+          </select>
+        </div>
+      </div>
+      <div class="products" id="product-grid"></div>
+    </section>
+
+    <section class="editorial-strip" aria-label="Accessories craft highlights">
+      <article class="editorial-card">
+        <span>Leatherwork</span>
+        <h3>Vegetable-Tanned Goods</h3>
+        <p>Full-grain hides finished with brushed brass hardware that develops a rich patina over years of wear.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Optics &amp; Time</span>
+        <h3>Sapphire &amp; Polarized UV400</h3>
+        <p>Scratch-resistant sapphire crystal watches and hand-polished acetate sunglasses built for everyday clarity.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Gifting</span>
+        <h3>Signature Dust Bags Included</h3>
+        <p>Every bag, timepiece, and small leather good arrives protected in our organic cotton dust pouch.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="overlay"></div>
+
+  <aside class="cart-panel" aria-label="Shopping bag">
+    <div class="panel-head">
+      <h2 style="font-size:24px;">Your Bag</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close bag">×</button>
+    </div>
+    <div class="cart-items"></div>
+    <div class="cart-summary-row"><span>Subtotal</span><span class="subtotal-price">₹0</span></div>
+    <div class="cart-summary-row"><span>Shipping (Free over ₹1,999)</span><span class="shipping-price">₹0</span></div>
+    <div class="cart-total"><span>Total</span><span class="total-price">₹0</span></div>
+    <button class="checkout-btn" id="open-checkout-btn" type="button">Proceed to checkout</button>
+    <form class="checkout-area" id="checkout-form" style="display:none">
+      <h3 class="payment-title">Delivery &amp; Payment</h3>
+      <input class="checkout-field" id="checkout-name" type="text" placeholder="Full name" required>
+      <input class="checkout-field" id="checkout-email" type="email" placeholder="Email for receipt" required>
+      <input class="checkout-field" id="checkout-address" type="text" placeholder="Shipping address" required>
+      <label class="payment-option"><input type="radio" name="payment" value="UPI" checked> UPI</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Card"> Credit / Debit Card</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Net Banking"> Net Banking</label>
+      <label class="payment-option"><input type="radio" name="payment" value="COD"> Cash on Delivery (COD)</label>
+      <button class="checkout-btn place-order" type="submit">Place order</button>
+    </form>
+  </aside>
+
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-label="Product details">
+    <div class="detail-grid">
+      <img class="detail-img" src="" alt="">
+      <div class="detail-copy">
+        <button class="close-btn" type="button" data-close-panels aria-label="Close details">×</button>
+        <h3 class="detail-name"></h3>
+        <div>
+          <span class="detail-price"></span>
+          <span class="detail-stock"></span>
+        </div>
+        <p class="detail-description"></p>
+        <div style="font-size:12px;font-weight:700;margin-top:14px;">Select size</div>
+        <div class="size-picker"></div>
+        <div class="detail-actions">
+          <button class="buy-btn" type="button">Buy now</button>
+          <button class="add-detail" type="button">Add to cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search catalog">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Search DressX</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close search">×</button>
+    </div>
+    <div class="search-input-wrap">
+      <input class="search-input" type="search" placeholder="Search bags, watches, scarves, outerwear…">
+    </div>
+    <div class="search-results"></div>
+  </div>
+
+  <div class="account-modal" role="dialog" aria-modal="true" aria-label="Account and orders">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Your Account</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close account">×</button>
+    </div>
+    <div class="account-body" style="margin-top:16px;"></div>
+  </div>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/dressx-client.js"></script>
+  <script src="/js/storefront-ui.js"></script>
+  <script>
+    window.initDressXCollectionPage({
+      category: 'Accessories',
+      fallbackProducts: [
+        {
+          id: 4,
+          name: 'Mini shoulder bag',
+          category: 'Accessories',
+          subcategory: 'Bags',
+          price: 2299,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=85',
+          alt: 'Brown leather bag',
+          description: 'Supple full-grain leather silhouette with an adjustable shoulder strap and brushed brass clasp.',
+          sizes: ['One Size'],
+          stock: 24,
+        },
+        {
+          id: 16,
+          name: 'Polarized Acetate Sunglasses',
+          category: 'Accessories',
+          subcategory: 'Eyewear',
+          price: 1699,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85',
+          alt: 'Tortoiseshell sunglasses',
+          description: 'Hand-finished Italian cellulose acetate frames fitted with UV400 polarized CR-39 lenses.',
+          sizes: ['One Size'],
+          stock: 30,
+        },
+        {
+          id: 17,
+          name: 'Minimalist Leather Watch',
+          category: 'Accessories',
+          subcategory: 'Watches',
+          price: 3999,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=800&q=85',
+          alt: 'Minimalist wristwatch with leather strap',
+          description: 'Brushed 38mm stainless steel case, sapphire crystal glass, Japanese quartz movement, and vegetable-tanned strap.',
+          sizes: ['One Size'],
+          stock: 15,
+        },
+        {
+          id: 18,
+          name: 'Structured Canvas Tote',
+          category: 'Accessories',
+          subcategory: 'Bags',
+          price: 1399,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=85',
+          alt: 'Canvas everyday tote bag',
+          description: 'Heavyweight 16oz organic cotton canvas tote with reinforced leather handles and a 15-inch laptop sleeve.',
+          sizes: ['One Size'],
+          stock: 28,
+        },
+        {
+          id: 19,
+          name: 'Braided Leather Belt',
+          category: 'Accessories',
+          subcategory: 'Small Goods',
+          price: 1199,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=85',
+          alt: 'Woven leather belt',
+          description: 'Hand-woven bridle leather belt with a solid matte nickel buckle—custom-fits at any point.',
+          sizes: ['S', 'M', 'L'],
+          stock: 36,
+        },
+        {
+          id: 20,
+          name: 'Ribbed Cashmere Beanie',
+          category: 'Accessories',
+          subcategory: 'Small Goods',
+          price: 1299,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?auto=format&fit=crop&w=800&q=85',
+          alt: 'Knit winter beanie',
+          description: 'Cloud-soft 100% Grade-A cashmere knit in an English rib stitch with a fold-over cuff.',
+          sizes: ['One Size'],
+          stock: 24,
+        },
+        {
+          id: 21,
+          name: 'Silk Twill Scarf',
+          category: 'Accessories',
+          subcategory: 'Small Goods',
+          price: 1599,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=85',
+          alt: 'Printed silk scarf',
+          description: 'Hand-rolled silk twill square scarf featuring an archival geometric motif.',
+          sizes: ['One Size'],
+          stock: 22,
+        },
+        {
+          id: 22,
+          name: 'Pebbled Cardholder',
+          category: 'Accessories',
+          subcategory: 'Small Goods',
+          price: 899,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=800&q=85',
+          alt: 'Leather slim cardholder',
+          description: 'Slim five-slot card wallet crafted in pebbled calfskin leather with a central bill compartment.',
+          sizes: ['One Size'],
+          stock: 40,
+        },
+      ],
+    });
+  </script>
+</body>
+</html>

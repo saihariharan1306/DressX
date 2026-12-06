@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DressX — Modern Ecommerce</title>
+  <style>
+    :root {
+      --ink: #17171c;
+      --muted: #777781;
+      --cream: #f7f7f3;
+      --line: #e8e8e2;
+      --lime: #dff36a;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, Arial, sans-serif; color: var(--ink); background: var(--cream); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .announcement { height: 34px; display: grid; place-items: center; background: var(--ink); color: white; font-size: 12px; letter-spacing: .04em; }
+    header { height: 82px; display: flex; align-items: center; justify-content: space-between; max-width: 1380px; margin: auto; padding: 0 42px; }
+    .logo { font-size: 25px; font-weight: 900; letter-spacing: -1.5px; }
+    nav { display: flex; gap: 34px; }
+    nav a { color: inherit; text-decoration: none; font-size: 14px; }
+    nav a.active { border-bottom: 2px solid var(--ink); padding-bottom: 5px; }
+    .actions { display: flex; align-items: center; gap: 18px; }
+    .icon-btn { border: 0; background: transparent; font-size: 18px; }
+    .cart { height: 42px; min-width: 42px; border: 0; border-radius: 50%; background: var(--lime); display: grid; place-items: center; position: relative; }
+    .cart-count { position: absolute; right: -5px; top: -5px; background: var(--ink); color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; display: grid; place-items: center; }
+    main { max-width: 1380px; margin: auto; padding: 0 42px 60px; }
+    .hero { height: 450px; border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 52% 48%; background: #d8e0d6; }
+    .hero-copy { display: flex; flex-direction: column; justify-content: center; padding: 64px; }
+    .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .16em; margin-bottom: 18px; }
+    h1 { font-size: clamp(48px, 6vw, 78px); line-height: .92; letter-spacing: -5px; margin: 0 0 24px; }
+    .hero-copy p { max-width: 420px; color: #5e625d; line-height: 1.6; }
+    .primary { margin-top: 14px; width: fit-content; border: 0; border-radius: 999px; background: var(--ink); color: white; padding: 15px 24px; }
+    .hero-image { background: linear-gradient(135deg, rgba(0,0,0,.04), transparent), url('https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1000&q=85') center/cover; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; margin: 58px 0 22px; }
+    h2 { margin: 0; font-size: 32px; letter-spacing: -1.5px; }
+    .filters { display: flex; gap: 8px; }
+    .filter { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 9px 16px; font-size: 13px; }
+    .filter.active { background: var(--ink); color: white; border-color: var(--ink); }
+    .products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .card { min-width: 0; }
+    .product-image { height: 330px; border-radius: 12px; overflow: hidden; position: relative; background: #ededE7; }
+    .product-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+    .card:hover img { transform: scale(1.035); }
+    .add { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: white; font-size: 22px; box-shadow: 0 5px 18px #0002; }
+    .badge { position: absolute; left: 12px; top: 12px; background: var(--lime); border-radius: 999px; padding: 7px 10px; font-size: 11px; }
+    .product-info { display: flex; justify-content: space-between; gap: 12px; padding: 13px 2px; }
+    .product-name { font-size: 14px; margin: 0 0 5px; }
+    .product-type { color: var(--muted); font-size: 12px; }
+    .price { font-size: 14px; font-weight: 800; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 100px); background: var(--ink); color: white; border-radius: 999px; padding: 13px 20px; font-size: 13px; transition: .3s; z-index: 50; }
+    .toast.show { transform: translate(-50%, 0); }
+    .detail-modal { position: fixed; z-index: 32; left: 50%; top: 50%; width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; background: white; border-radius: 16px; opacity: 0; pointer-events: none; transform: translate(-50%, -46%) scale(.96); transition: .25s; }
+    .detail-modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .detail-grid { display: grid; grid-template-columns: 48% 52%; }
+    .detail-grid img { width: 100%; height: 470px; object-fit: cover; border-radius: 16px 0 0 16px; }
+    .detail-copy { position: relative; padding: 30px; }
+    .detail-copy .close-btn { position: absolute; right: 18px; top: 18px; }
+    .detail-copy h3 { margin: 38px 0 8px; font-size: 30px; }
+    .detail-price { font-size: 20px; font-weight: 800; }
+    .detail-copy p { color: var(--muted); line-height: 1.7; }
+    .detail-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .detail-actions button { flex: 1; border: 0; border-radius: 999px; padding: 14px 12px; }
+    .detail-actions .buy-btn { background: var(--ink); color: white; }
+    .detail-actions .add-detail { background: var(--lime); }
+    .overlay { position: fixed; inset: 0; background: #17171c66; opacity: 0; pointer-events: none; transition: .25s; z-index: 20; }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .cart-panel { position: fixed; right: 0; top: 0; height: 100%; width: min(420px, 92vw); background: white; z-index: 21; transform: translateX(100%); transition: .35s; padding: 26px; display: flex; flex-direction: column; }
+    .cart-panel.open { transform: translateX(0); }
+    .panel-head, .detail-actions { display: flex; align-items: center; justify-content: space-between; }
+    .close-btn { border: 0; background: #f0f0eb; width: 38px; height: 38px; border-radius: 50%; font-size: 18px; }
+    .cart-items { flex: 1; overflow: auto; margin: 20px 0; }
+    .cart-item { display: grid; grid-template-columns: 68px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .cart-item img { width: 68px; height: 76px; object-fit: cover; border-radius: 8px; }
+    .cart-item p { margin: 0 0 5px; font-size: 14px; }
+    .cart-item span { color: var(--muted); font-size: 12px; }
+    .cart-item strong { font-size: 13px; }
+    .qty-row { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .qty-row button { width: 24px; height: 24px; border: 1px solid var(--line); background: white; border-radius: 6px; }
+    .qty-row span { color: var(--ink); font-weight: 600; min-width: 14px; text-align: center; }
+    .cart-total { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 14px; }
+    .checkout-btn { border: 0; border-radius: 999px; background: var(--lime); padding: 15px; font-weight: 800; }
+    .checkout-area { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+    .payment-title { margin: 0 0 10px; font-size: 14px; }
+    .payment-option { display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 9px; padding: 10px; margin: 8px 0; font-size: 13px; }
+    .payment-option input { accent-color: var(--ink); }
+    .place-order { width: 100%; margin-top: 10px; }
+    .search-modal, .account-modal { position: fixed; left: 50%; top: 50%; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; transform: translate(-50%, -46%) scale(.96); opacity: 0; pointer-events: none; background: white; border-radius: 16px; padding: 24px; z-index: 35; transition: .25s; }
+    .search-modal.open, .account-modal.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+    .account-pill { border: 1px solid var(--line); background: white; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; }
+    .order-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+    .order-card-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .search-input { width: 100%; border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px; margin: 14px 0; }
+    .search-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 9px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+    .search-row img { width: 52px; height: 58px; object-fit: cover; border-radius: 6px; }
+    .detail-actions .secondary { background: var(--lime); }
+    @media (max-width: 900px) {
+      header { padding: 0 20px; } nav { display: none; } main { padding: 0 20px 40px; }
+      .hero { height: auto; grid-template-columns: 1fr; } .hero-copy { padding: 42px 32px; } .hero-image { height: 280px; }
+      h1 { letter-spacing: -3px; } .products { grid-template-columns: repeat(2, 1fr); } .product-image { height: 280px; }
+    }
+    @media (max-width: 520px) {
+      .announcement { font-size: 10px; } .logo { font-size: 21px; } .hero-copy { padding: 34px 24px; }
+      h1 { font-size: 48px; } .section-head { align-items: start; flex-direction: column; gap: 16px; }
+      .filters { overflow-x: auto; width: 100%; } .products { gap: 10px; } .product-image { height: 220px; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .detail-grid img { height: 260px; border-radius: 16px 16px 0 0; }
+      .detail-copy { padding: 22px; }
+      .detail-copy h3 { margin-top: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="announcement">Free shipping on orders over ₹1,999</div>
+  <header>
+    <div class="logo">DressX</div>
+    <nav><a class="active" href="index.html">New arrivals</a><a href="Women.html">Women</a><a href="Men.html">Men</a><a href="Accessories.html">Accessories</a></nav>
+    <div class="actions"><button class="icon-btn" id="search-btn" aria-label="Search" onclick="openSearch()">⌕</button><button class="icon-btn" id="account-btn" aria-label="Account" title="Login" onclick="openAccountModal()">♙</button><button class="cart" aria-label="Cart" onclick="openCart()">◔<span class="cart-count">0</span></button></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Spring / Summer 2026</div>
+        <h1>New shapes.<br>Fresh energy.</h1>
+        <p>Easy layers and everyday essentials, designed for wherever the day takes you.</p>
+        <button class="primary" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop collection →</button>
+      </div>
+      <div class="hero-image" role="img" aria-label="Fashion collection"></div>
+    </section>
+
+    <section id="shop">
+      <div class="section-head">
+        <h2>Best sellers</h2>
+        <div class="filters"><button class="filter active">All</button><button class="filter">Women</button><button class="filter">Men</button><button class="filter">Accessories</button></div>
+      </div>
+      <div class="products">
+        <article class="card" data-category="Women">
+          <div class="product-image"><span class="badge">Best seller</span><img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85" alt="Black tailored jacket" onclick="openDetails(this)"><button class="add" aria-label="Add jacket to cart">+</button></div>
+          <div class="product-info"><div><p class="product-name">Textured blazer</p><span class="product-type">Women · Outerwear</span></div><span class="price">₹2,999</span></div>
+        </article>
+        <article class="card" data-category="Men">
+          <div class="product-image"><img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=85" alt="Neutral men's shirt" onclick="openDetails(this)"><button class="add" aria-label="Add shirt to cart">+</button></div>
+          <div class="product-info"><div><p class="product-name">Relaxed overshirt</p><span class="product-type">Men · Shirts</span></div><span class="price">₹1,899</span></div>
+        </article>
+        <article class="card" data-category="Women">
+          <div class="product-image"><span class="badge">New</span><img src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=700&q=85" alt="Flowing green dress" onclick="openDetails(this)"><button class="add" aria-label="Add dress to cart">+</button></div>
+          <div class="product-info"><div><p class="product-name">Silk column dress</p><span class="product-type">Women · Dresses</span></div><span class="price">₹3,499</span></div>
+        </article>
+        <article class="card" data-category="Accessories">
+          <div class="product-image"><img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85" alt="Brown leather bag" onclick="openDetails(this)"><button class="add" aria-label="Add bag to cart">+</button></div>
+          <div class="product-info"><div><p class="product-name">Mini shoulder bag</p><span class="product-type">Accessories · Bags</span></div><span class="price">₹2,299</span></div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <div class="overlay" onclick="closePanels()"></div>
+  <aside class="cart-panel" aria-label="Shopping cart">
+    <div class="panel-head"><h2>Cart</h2><button class="close-btn" onclick="closePanels()" aria-label="Close cart">×</button></div>
+    <div class="cart-items"></div>
+    <div class="cart-total"><span>Total</span><span class="total-price">₹0</span></div>
+    <button class="checkout-btn" onclick="showCheckout()">Proceed to checkout</button>
+    <div class="checkout-area" style="display:none">
+      <h3 class="payment-title">Choose payment method</h3>
+      <label class="payment-option"><input type="radio" name="payment" value="UPI" checked> UPI</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Net Banking"> Net Banking</label>
+      <label class="payment-option"><input type="radio" name="payment" value="COD"> Cash on Delivery (COD)</label>
+      <button class="checkout-btn place-order" onclick="placeOrder()">Place order</button>
+    </div>
+  </aside>
+  <div class="detail-modal" role="dialog" aria-modal="true">
+    <div class="detail-grid">
+      <img class="detail-img" src="" alt="">
+      <div class="detail-copy">
+        <button class="close-btn" onclick="closePanels()" aria-label="Close details">×</button>
+        <h3 class="detail-name"></h3>
+        <span class="detail-price"></span>
+        <p class="detail-description"></p>
+        <div class="detail-actions"><button class="buy-btn" onclick="buyNow()">Buy now</button><button class="add-detail" onclick="addDetailToCart()">Add to cart</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search products">
+    <div class="panel-head"><h2 style="font-size:22px;">Search DressX</h2><button class="close-btn" onclick="closePanels()" aria-label="Close search">×</button></div>
+    <input class="search-input" type="search" placeholder="Search shirts, blazers, bags, watches…">
+    <div class="search-results"></div>
+  </div>
+  <div class="account-modal" role="dialog" aria-modal="true" aria-label="Account and orders">
+    <div class="panel-head"><h2 style="font-size:22px;">Your Account</h2><button class="close-btn" onclick="closePanels()" aria-label="Close account">×</button></div>
+    <div class="account-body" style="margin-top:16px;"></div>
+  </div>
+  <div class="toast">Added to your cart</div>
+  <script src="/js/dressx-client.js"></script>
+  <script>
+    let cartSnapshot = { items: [], count: 0, subtotal: 0 };
+    let detailProduct = null;
+    let pendingBuyNow = null;
+    let currentUser = null;
+    const countElement = document.querySelector('.cart-count');
+    const toast = document.querySelector('.toast');
+    const overlay = document.querySelector('.overlay');
+    const cartPanel = document.querySelector('.cart-panel');
+    const detailModal = document.querySelector('.detail-modal');
+    const searchModal = document.querySelector('.search-modal');
+    const accountModal = document.querySelector('.account-modal');
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    async function ensureLoggedIn(actionLabel) {
+      if (currentUser) return true;
+      const me = await window.DressX.getMe();
+      if (me.authenticated && me.user) {
+        currentUser = me.user;
+        return true;
+      }
+      showToast(`Please sign in to ${actionLabel}`);
+      setTimeout(() => window.DressX.redirectToLogin(), 650);
+      return false;
+    }
+
+    function productFromCard(card) {
+      return {
+        name: card.querySelector('.product-name').textContent,
+        price: parseInt(card.querySelector('.price').textContent.replace(/[^0-9]/g, ''), 10),
+        image: card.querySelector('.product-image img').src,
+        type: card.querySelector('.product-type').textContent
+      };
+    }
+
+    async function addProduct(product) {
+      if (!(await ensureLoggedIn('add items to your cart'))) return;
+      try {
+        pendingBuyNow = null;
+        cartSnapshot = await window.DressX.addToCart({
+          name: product.name,
+          price: product.price,
+          image: product.image,
+          type: product.type,
+          quantity: 1
+        });
+        renderCart();
+        showToast('Added to your cart');
+      } catch (err) {
+        if (err.status === 401) {
+          currentUser = null;
+          showToast('Please sign in to add items to your cart');
+          setTimeout(() => window.DressX.redirectToLogin(), 650);
+          return;
+        }
+        showToast(err.message || 'Could not add item');
+      }
+    }
+
+    document.querySelectorAll('.add').forEach(button => {
+      button.addEventListener('click', () => addProduct(productFromCard(button.closest('.card'))));
+    });
+
+    function openDetails(image) {
+      const card = image.closest('.card');
+      detailProduct = productFromCard(card);
+      document.querySelector('.detail-img').src = image.src;
+      document.querySelector('.detail-img').alt = image.alt;
+      document.querySelector('.detail-name').textContent = detailProduct.name;
+      document.querySelector('.detail-price').textContent = window.DressX.formatINR(detailProduct.price);
+      document.querySelector('.detail-description').textContent = 'A premium ' + detailProduct.type.toLowerCase() + ' piece with a comfortable fit, refined detailing, and easy everyday styling.';
+      overlay.classList.add('show');
+      detailModal.classList.add('open');
+    }
+
+    async function addDetailToCart() {
+      if (detailProduct) await addProduct(detailProduct);
+      closePanels();
+    }
+
+    async function buyNow() {
+      if (!(await ensureLoggedIn('purchase items'))) return;
+      if (detailProduct) {
+        pendingBuyNow = { ...detailProduct, quantity: 1 };
+        renderCart();
+      }
+      closePanels();
+      openCart();
+      await showCheckout();
+    }
+
+    function openCart() {
+      renderCart();
+      overlay.classList.add('show');
+      cartPanel.classList.add('open');
+    }
+
+    function closePanels() {
+      overlay.classList.remove('show');
+      cartPanel.classList.remove('open');
+      detailModal.classList.remove('open');
+      searchModal.classList.remove('open');
+      accountModal.classList.remove('open');
+    }
+
+    function renderCart() {
+      const items = pendingBuyNow ? [pendingBuyNow] : (cartSnapshot.items || []);
+      countElement.textContent = String(cartSnapshot.count || 0);
+      const list = document.querySelector('.cart-items');
+      const { escapeHtml, formatINR } = window.DressX;
+      list.innerHTML = items.length ? items.map(item => `
+        <div class="cart-item">
+          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">
+          <div>
+            <p>${escapeHtml(item.name)}</p>
+            <span>${escapeHtml(item.type || 'Collection')}</span>
+            ${pendingBuyNow ? '' : `<div class="qty-row">
+              <button type="button" onclick="changeQty(${item.id}, ${item.quantity - 1})">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" onclick="changeQty(${item.id}, ${item.quantity + 1})">+</button>
+            </div>`}
+          </div>
+          <strong>${formatINR(item.price * item.quantity)}</strong>
+        </div>`).join('') : '<p style="color:var(--muted)">Your cart is empty.</p>';
+      const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      document.querySelector('.total-price').textContent = formatINR(total);
+    }
+
+    async function changeQty(id, qty) {
+      if (!(await ensureLoggedIn('update your cart'))) return;
+      cartSnapshot = await window.DressX.updateCartItem(id, qty);
+      renderCart();
+    }
+
+    async function showCheckout() {
+      if (!(await ensureLoggedIn('proceed to checkout'))) return;
+      const items = pendingBuyNow ? [pendingBuyNow] : (cartSnapshot.items || []);
+      if (!items.length) {
+        showToast('Your cart is empty');
+        return;
+      }
+      document.querySelector('.checkout-area').style.display = 'block';
+    }
+
+    async function placeOrder() {
+      if (!(await ensureLoggedIn('place an order'))) return;
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+      try {
+        const res = await window.DressX.placeOrder({
+          paymentMethod: payment,
+          ...(pendingBuyNow ? { buyNowItem: pendingBuyNow } : {})
+        });
+        pendingBuyNow = null;
+        if (res.cart) cartSnapshot = res.cart;
+        renderCart();
+        document.querySelector('.checkout-area').style.display = 'none';
+        showToast(`Order ${res.order.orderNumber} placed via ${payment}`);
+        setTimeout(closePanels, 500);
+      } catch (err) {
+        if (err.status === 401) {
+          currentUser = null;
+          showToast('Please sign in to place an order');
+          setTimeout(() => window.DressX.redirectToLogin(), 650);
+          return;
+        }
+        showToast(err.message || 'Unable to place order');
+      }
+    }
+
+    async function openSearch() {
+      closePanels();
+      overlay.classList.add('show');
+      searchModal.classList.add('open');
+      const input = searchModal.querySelector('.search-input');
+      input.value = '';
+      input.focus();
+      await runSearch('');
+    }
+
+    async function runSearch(query) {
+      const resultsEl = searchModal.querySelector('.search-results');
+      try {
+        const { products } = await window.DressX.getProducts({ q: query });
+        const { escapeHtml, formatINR } = window.DressX;
+        resultsEl.innerHTML = products.length ? products.slice(0, 10).map(p => `
+          <div class="search-row" onclick="window.location.href='${p.category === 'Women' ? 'Women.html' : p.category === 'Men' ? 'Men.html' : 'Accessories.html'}'">
+            <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
+            <div><strong>${escapeHtml(p.name)}</strong><div style="font-size:12px;color:var(--muted)">${escapeHtml(p.type)}</div></div>
+            <strong>${formatINR(p.price)}</strong>
+          </div>`).join('') : '<p style="color:var(--muted)">No matching items found.</p>';
+      } catch {
+        resultsEl.innerHTML = '<p style="color:var(--muted)">Start server to search catalog.</p>';
+      }
+    }
+
+    searchModal.querySelector('.search-input').addEventListener('input', e => runSearch(e.target.value));
+
+    document.querySelectorAll('.filter').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelector('.filter.active').classList.remove('active');
+        button.classList.add('active');
+        const category = button.textContent;
+        document.querySelectorAll('.card').forEach(card => {
+          card.style.display = category === 'All' || card.dataset.category === category ? '' : 'none';
+        });
+      });
+    });
+
+    function updateAccountBtn() {
+      const btn = document.getElementById('account-btn');
+      if (!btn) return;
+      const { escapeHtml, isGuestMode } = window.DressX;
+      if (currentUser) {
+        btn.innerHTML = `<span class="account-pill">Hi, ${escapeHtml(currentUser.name.split(' ')[0])}</span>`;
+        btn.title = 'Account & orders';
+      } else if (isGuestMode()) {
+        btn.innerHTML = '<span class="account-pill">Hi, Guest</span>';
+        btn.title = 'Guest account';
+      } else {
+        btn.innerHTML = '♙';
+        btn.title = 'Sign in';
+      }
+    }
+
+    async function openAccountModal() {
+      const { escapeHtml, formatINR, isGuestMode } = window.DressX;
+      if (!currentUser) {
+        if (!isGuestMode()) {
+          window.location.href = 'login.html';
+          return;
+        }
+        closePanels();
+        overlay.classList.add('show');
+        accountModal.classList.add('open');
+        accountModal.querySelector('.account-body').innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+              <strong>Hi, Guest</strong>
+              <div style="font-size:13px;color:var(--muted);">Guest browsing session</div>
+            </div>
+            <a class="primary" href="login.html" style="text-decoration:none;margin-top:0;">Sign in / Register</a>
+          </div>
+          <p style="font-size:13px;color:var(--muted);line-height:1.6;margin:0;">
+            Sign in with your DressX account to add items to your bag and place orders.
+          </p>
+        `;
+        return;
+      }
+
+      closePanels();
+      overlay.classList.add('show');
+      accountModal.classList.add('open');
+      const bodyEl = accountModal.querySelector('.account-body');
+      bodyEl.innerHTML = `<p>Signed in as <strong>${escapeHtml(currentUser.name)}</strong> (${escapeHtml(currentUser.email)})</p><p style="color:var(--muted);font-size:13px;">Loading orders…</p>`;
+      try {
+        const { orders } = await window.DressX.getOrders();
+        const ordersHtml = orders.length ? orders.map(o => `
+          <div class="order-card">
+            <div class="order-card-head"><span>${escapeHtml(o.orderNumber)}</span><span>${formatINR(o.total)} · ${escapeHtml(o.paymentMethod)}</span></div>
+            <div style="font-size:12px;color:var(--muted);">${o.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(', ')}</div>
+          </div>`).join('') : '<p style="color:var(--muted);font-size:13px;">No orders placed yet.</p>';
+        bodyEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+            <div><strong>${escapeHtml(currentUser.name)}</strong><div style="font-size:13px;color:var(--muted);">${escapeHtml(currentUser.email)}</div></div>
+            <button type="button" class="filter" id="signout-btn">Sign out</button>
+          </div>
+          <h3 style="margin:14px 0 6px;font-size:15px;">Order history</h3>
+          ${ordersHtml}
+        `;
+        bodyEl.querySelector('#signout-btn').addEventListener('click', async () => {
+          await window.DressX.logout();
+          currentUser = null;
+          cartSnapshot = { items: [], count: 0, subtotal: 0 };
+          updateAccountBtn();
+          renderCart();
+          closePanels();
+          showToast('Signed out');
+          setTimeout(() => { window.location.href = 'login.html'; }, 450);
+        });
+      } catch {
+        bodyEl.innerHTML += '<p style="color:var(--muted);">Unable to load orders.</p>';
+      }
+    }
+
+    (async () => {
+      const me = await window.DressX.getMe();
+      const isGuestAllowed = window.DressX.isGuestMode();
+      if (!me.authenticated && !isGuestAllowed) {
+        window.location.replace('login.html');
+        return;
+      }
+      currentUser = me.user || null;
+      if (currentUser) window.DressX.setGuestMode(false);
+      cartSnapshot = await window.DressX.getCart();
+      renderCart();
+      updateAccountBtn();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Women — DressX Modern Ecommerce</title>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <style>
+    :root { --hero-bg: #e7ddd4; }
+    .hero-image {
+      background-image: linear-gradient(135deg, rgba(23, 23, 28, 0.05), transparent),
+        url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=85');
+      background-position: center 30%;
+    }
+  </style>
+</head>
+<body>
+  <div class="announcement">Free shipping on orders over ₹1,999 · Spring / Summer Women's Edit</div>
+  <header>
+    <a class="logo" href="index.html">DressX</a>
+    <nav aria-label="Primary">
+      <a href="index.html">New arrivals</a>
+      <a class="active" href="Women.html">Women</a>
+      <a href="Men.html">Men</a>
+      <a href="Accessories.html">Accessories</a>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="search-btn" type="button" aria-label="Search">⌕</button>
+      <button class="icon-btn" id="account-btn" type="button" aria-label="Account" title="Sign in">♙</button>
+      <button class="cart" type="button" aria-label="Shopping bag">◔<span class="cart-count">0</span></button>
+    </div>
+  </header>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <a href="index.html">New arrivals</a>
+    <a class="active" href="Women.html">Women</a>
+    <a href="Men.html">Men</a>
+    <a href="Accessories.html">Accessories</a>
+    <a href="login.html">Account</a>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">The Women's Edit · 2026</div>
+        <h1>Modern<br>Essentials.</h1>
+        <p>Timeless linen blazers, bias-cut silk dresses, and effortless silhouettes designed for every moment.</p>
+        <div class="hero-actions">
+          <button class="primary" type="button" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop collection →</button>
+          <a class="ghost-btn" href="Accessories.html">Pair with accessories</a>
+        </div>
+      </div>
+      <div class="hero-image" role="img" aria-label="Women's modern essentials collection"></div>
+    </section>
+
+    <section id="shop">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2>Women's Collection</h2>
+          <p id="results-count">8 pieces</p>
+        </div>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter women's products">
+            <button class="filter active" type="button" data-subcategory="All">All</button>
+            <button class="filter" type="button" data-subcategory="Outerwear">Outerwear</button>
+            <button class="filter" type="button" data-subcategory="Dresses">Dresses</button>
+            <button class="filter" type="button" data-subcategory="Tops">Tops</button>
+            <button class="filter" type="button" data-subcategory="Bottoms">Bottoms</button>
+          </div>
+          <select id="sort-select" class="sort-select" aria-label="Sort products">
+            <option value="default">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="newest">Newest First</option>
+          </select>
+        </div>
+      </div>
+      <div class="products" id="product-grid"></div>
+    </section>
+
+    <section class="editorial-strip" aria-label="Womenswear craftsmanship highlights">
+      <article class="editorial-card">
+        <span>Materials</span>
+        <h3>Breathable Linen &amp; Silk</h3>
+        <p>Lightweight European flax linen and bias-cut satin silk selected for fluid drape and all-day comfort.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Silhouette</span>
+        <h3>Day-to-Evening Tailoring</h3>
+        <p>Effortless separates designed to transition cleanly from studio hours to dinner plans.</p>
+      </article>
+      <article class="editorial-card">
+        <span>Delivery</span>
+        <h3>Express Dispatch &amp; Returns</h3>
+        <p>Complimentary shipping on orders over ₹1,999 with 30-day hassle-free exchanges on every size.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="overlay"></div>
+
+  <aside class="cart-panel" aria-label="Shopping bag">
+    <div class="panel-head">
+      <h2 style="font-size:24px;">Your Bag</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close bag">×</button>
+    </div>
+    <div class="cart-items"></div>
+    <div class="cart-summary-row"><span>Subtotal</span><span class="subtotal-price">₹0</span></div>
+    <div class="cart-summary-row"><span>Shipping (Free over ₹1,999)</span><span class="shipping-price">₹0</span></div>
+    <div class="cart-total"><span>Total</span><span class="total-price">₹0</span></div>
+    <button class="checkout-btn" id="open-checkout-btn" type="button">Proceed to checkout</button>
+    <form class="checkout-area" id="checkout-form" style="display:none">
+      <h3 class="payment-title">Delivery &amp; Payment</h3>
+      <input class="checkout-field" id="checkout-name" type="text" placeholder="Full name" required>
+      <input class="checkout-field" id="checkout-email" type="email" placeholder="Email for receipt" required>
+      <input class="checkout-field" id="checkout-address" type="text" placeholder="Shipping address" required>
+      <label class="payment-option"><input type="radio" name="payment" value="UPI" checked> UPI</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Card"> Credit / Debit Card</label>
+      <label class="payment-option"><input type="radio" name="payment" value="Net Banking"> Net Banking</label>
+      <label class="payment-option"><input type="radio" name="payment" value="COD"> Cash on Delivery (COD)</label>
+      <button class="checkout-btn place-order" type="submit">Place order</button>
+    </form>
+  </aside>
+
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-label="Product details">
+    <div class="detail-grid">
+      <img class="detail-img" src="" alt="">
+      <div class="detail-copy">
+        <button class="close-btn" type="button" data-close-panels aria-label="Close details">×</button>
+        <h3 class="detail-name"></h3>
+        <div>
+          <span class="detail-price"></span>
+          <span class="detail-stock"></span>
+        </div>
+        <p class="detail-description"></p>
+        <div style="font-size:12px;font-weight:700;margin-top:14px;">Select size</div>
+        <div class="size-picker"></div>
+        <div class="detail-actions">
+          <button class="buy-btn" type="button">Buy now</button>
+          <button class="add-detail" type="button">Add to cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search catalog">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Search DressX</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close search">×</button>
+    </div>
+    <div class="search-input-wrap">
+      <input class="search-input" type="search" placeholder="Search blazers, dresses, shirts, pants…">
+    </div>
+    <div class="search-results"></div>
+  </div>
+
+  <div class="account-modal" role="dialog" aria-modal="true" aria-label="Account and orders">
+    <div class="panel-head">
+      <h2 style="font-size:22px;">Your Account</h2>
+      <button class="close-btn" type="button" data-close-panels aria-label="Close account">×</button>
+    </div>
+    <div class="account-body" style="margin-top:16px;"></div>
+  </div>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/dressx-client.js"></script>
+  <script src="/js/storefront-ui.js"></script>
+  <script>
+    window.initDressXCollectionPage({
+      category: 'Women',
+      fallbackProducts: [
+        {
+          id: 1,
+          name: 'Textured blazer',
+          category: 'Women',
+          subcategory: 'Outerwear',
+          price: 2999,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=85',
+          alt: 'Black tailored jacket',
+          description: 'A structured yet breathable tailored blazer crafted from lightly textured suiting fabric.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 22,
+        },
+        {
+          id: 3,
+          name: 'Silk column dress',
+          category: 'Women',
+          subcategory: 'Dresses',
+          price: 3499,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=85',
+          alt: 'Flowing green dress',
+          description: 'Bias-cut satin silk dress with fluid drape, minimalist straps, and an elongated silhouette.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 16,
+        },
+        {
+          id: 5,
+          name: 'Relaxed Linen Blazer',
+          category: 'Women',
+          subcategory: 'Outerwear',
+          price: 2999,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's beige blazer",
+          description: 'A relaxed linen layer with a timeless silhouette, perfect for elevating everyday outfits.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 20,
+        },
+        {
+          id: 6,
+          name: 'Printed Midi Dress',
+          category: 'Women',
+          subcategory: 'Dresses',
+          price: 2499,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's floral dress",
+          description: 'A beautifully printed midi dress designed for effortless style from day to evening.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 18,
+        },
+        {
+          id: 7,
+          name: 'Classic Cotton Shirt',
+          category: 'Women',
+          subcategory: 'Tops',
+          price: 1299,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1551232864-3f0890e580d9?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's cotton shirt",
+          description: 'A versatile cotton shirt with a classic fit that pairs easily with your wardrobe favorites.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 35,
+        },
+        {
+          id: 8,
+          name: 'Tailored Wide-Leg Pants',
+          category: 'Women',
+          subcategory: 'Bottoms',
+          price: 1899,
+          badge: 'Best seller',
+          image: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's trousers",
+          description: 'Elegant wide-leg trousers with a tailored shape for comfortable, polished dressing.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 27,
+        },
+        {
+          id: 23,
+          name: 'Ribbed Knit Cardigan',
+          category: 'Women',
+          subcategory: 'Tops',
+          price: 2199,
+          badge: 'New',
+          image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's cream knit cardigan",
+          description: 'Soft fine-rib cotton-cashmere cardigan with horn buttons and relaxed dropped shoulders.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 22,
+        },
+        {
+          id: 24,
+          name: 'Pleated Satin Skirt',
+          category: 'Women',
+          subcategory: 'Bottoms',
+          price: 2399,
+          badge: null,
+          image: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=800&q=85',
+          alt: "Women's pleated midi skirt",
+          description: 'Fluid high-waisted satin midi skirt with crisp knife pleats that move effortlessly.',
+          sizes: ['XS', 'S', 'M', 'L'],
+          stock: 19,
+        },
+      ],
+    });
+  </script>
+</body>
+</html>
