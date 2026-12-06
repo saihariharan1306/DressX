@@ -501,13 +501,15 @@
             })
           });
           const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.message || "Unable to create your account.");
+          if (!response.ok) {
+            throw new Error(result.message || `Account creation failed (HTTP ${response.status}).`);
+          }
           window.DressX.setGuestMode(false);
           registerMessage.textContent = result.message || "Account created successfully! Redirecting…";
           registerMessage.classList.add("success");
           setTimeout(() => { window.location.href = getSafeRedirect(); }, 700);
         } catch (error) {
-          registerMessage.textContent = error.message || "Unable to register. Please try again.";
+          registerMessage.textContent = error.message || "Registration request failed. Check your connection and try again.";
         } finally {
           registerButton.disabled = false;
           registerButton.textContent = "Create account";
@@ -558,3 +560,4 @@
   </script>
 </body>
 </html>
+  
