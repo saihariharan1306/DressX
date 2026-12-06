@@ -5,10 +5,34 @@ import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
 const LOCAL_DATA_DIR = path.join(__dirname, 'data');
 const FILE_STORE_PATH = process.env.VERCEL
   ? '/tmp/dressx-store.json'
   : path.join(LOCAL_DATA_DIR, 'dressx-store.json');
+
+// Load local .env file if present without overriding platform environment variables
+try {
+  const envPath = path.join(ROOT_DIR, '.env');
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq === -1) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let val = trimmed.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && !(key in process.env)) {
+        process.env[key] = val;
+      }
+    }
+  }
+} catch {
+  // Ignore .env read errors
+}
 
 const DEFAULT_MONGO_URI = process.env.MONGODB_URI || (process.env.VERCEL ? '' : 'mongodb://localhost:27017');
 const MONGO_DB_NAME = process.env.MONGODB_DB || 'dressx';
