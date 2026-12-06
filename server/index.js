@@ -2,10 +2,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { db } from './db.js';
-import { seedDatabase } from './seed.js';
-import { handleApiRequest } from './api.js';
-import { parseCookies } from './http.js';
+import { getStore } from './store.js';
+import { ensureSeeded } from './seed.js';
+import { handleApiRequest, resolveSessionUser } from './api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -60,18 +59,9 @@ function resolveStaticFile(pathname) {
   return null;
 }
 
-function hasValidSession(req) {
-  const { dressx_session: token } = parseCookies(req);
-  if (!token) return false;
-  const row = db
-    .prepare('SELECT expires_at FROM sessions WHERE token = ?')
-    .get(token);
-  return Boolean(row && row.expires_at > Date.now());
-}
-
-seedDatabase();
-
 export const server = http.createServer(async (req, res) => {
+  await ensureSeeded();
+  const store = await getStore();
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
   if (url.pathname.startsWith('/api/')) {
@@ -85,10 +75,13 @@ export const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname === '/' && !hasValidSession(req)) {
-    res.writeHead(302, { Location: '/login.html' });
-    res.end();
-    return;
+  if (url.pathname === '/') {
+    const user = await resolveSessionUser(req, store);
+    if (!user) {
+      res.writeHead(302, { Location: '/login.html' });
+      res.end();
+      return;
+    }
   }
 
   const filePath = resolveStaticFile(url.pathname);
@@ -110,6 +103,8 @@ export const server = http.createServer(async (req, res) => {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  await ensureSeeded();
+  const store = await getStore();
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`Port ${PORT} is already in use. Stop the existing server or set a different PORT.`);
@@ -118,6 +113,6 @@ if (isMain) {
     throw err;
   });
   server.listen(PORT, () => {
-    console.log(`DressX server running at http://localhost:${PORT}`);
+    console.log(`DressX server running at http://localhost:${PORT} (storage: ${store.mode})`);
   });
 }

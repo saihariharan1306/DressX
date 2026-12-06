@@ -15,6 +15,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Inter, Arial, sans-serif; color: var(--ink); background: var(--cream); }
+    body.auth-checking { visibility: hidden; }
     button, input { font: inherit; }
     button { cursor: pointer; }
     .announcement { height: 34px; display: grid; place-items: center; background: var(--ink); color: white; font-size: 12px; letter-spacing: .04em; }
@@ -483,12 +484,14 @@
     }
 
     (async () => {
+      document.body.classList.add('auth-checking');
       const me = await window.DressX.getMe();
       const isGuestAllowed = window.DressX.isGuestMode();
       if (!me.authenticated && !isGuestAllowed) {
         window.location.replace('login.html');
         return;
       }
+      document.body.classList.remove('auth-checking');
       currentUser = me.user || null;
       if (currentUser) window.DressX.setGuestMode(false);
       cartSnapshot = await window.DressX.getCart();

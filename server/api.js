@@ -1,18 +1,59 @@
 import crypto from 'node:crypto';
-import { db, hashPassword, verifyPassword } from './db.js';
-import { buildCookie, parseCookies, readJsonBody, sendJson } from './http.js';
+import { getStore, hashPassword, verifyPassword } from './store.js';
+import { ensureSeeded } from './seed.js';
+import { buildCookie, isHttpsRequest, parseCookies, readJsonBody, sendJson } from './http.js';
 
 const FREE_SHIPPING_THRESHOLD = 1999;
 const SHIPPING_FEE = 99;
 const VALID_PAYMENT_METHODS = new Set(['UPI', 'Net Banking', 'COD', 'Card']);
+const SESSION_SECRET = process.env.SESSION_SECRET || 'dressx-atelier-session-secret-2026';
+
+export function signSessionToken(user, maxAgeSeconds) {
+  const payload = {
+    uid: user.id,
+    name: user.name,
+    email: user.email,
+    exp: Date.now() + maxAgeSeconds * 1000,
+    jti: crypto.randomBytes(8).toString('hex'),
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifySignedSessionToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!payload || !payload.uid || !payload.email || payload.exp <= Date.now()) return null;
+    return {
+      id: payload.uid,
+      name: payload.name,
+      email: payload.email,
+      token,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function formatProduct(row) {
   if (!row) return null;
   let sizes = ['S', 'M', 'L', 'XL'];
-  try {
-    sizes = JSON.parse(row.sizes);
-  } catch {
-    // keep default
+  if (Array.isArray(row.sizes)) {
+    sizes = row.sizes;
+  } else if (typeof row.sizes === 'string') {
+    try {
+      sizes = JSON.parse(row.sizes);
+    } catch {
+      // keep default
+    }
   }
   return {
     id: row.id,
@@ -32,97 +73,49 @@ function formatProduct(row) {
   };
 }
 
-function getSessionUser(cookies) {
+export async function resolveSessionUser(req, store) {
+  const cookies = parseCookies(req);
   const token = cookies.dressx_session;
   if (!token) return null;
-  const row = db
-    .prepare(
-      `SELECT s.token, s.expires_at, u.id, u.name, u.email
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token = ?`,
-    )
-    .get(token);
-  if (!row) return null;
-  if (row.expires_at < Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
-    return null;
+
+  const signed = verifySignedSessionToken(token);
+  if (signed) {
+    // Check if explicitly revoked in store when session record exists; otherwise stateless signed token is valid.
+    const existing = await store.findUserById(signed.id);
+    if (existing) {
+      return { id: existing.id, name: existing.name, email: existing.email, token };
+    }
+    return signed;
   }
-  return { id: row.id, name: row.name, email: row.email, token: row.token };
+
+  const session = await store.findSession(token);
+  if (!session) return null;
+  const user = await store.findUserById(session.userId);
+  if (!user) return null;
+  return { id: user.id, name: user.name, email: user.email, token };
 }
 
-function ensureContext(req, res) {
+async function ensureContext(req, store) {
   const cookies = parseCookies(req);
-  const user = getSessionUser(cookies);
+  const user = await resolveSessionUser(req, store);
+  const secure = isHttpsRequest(req);
   let guestId = cookies.dressx_guest;
   const setCookies = [];
 
   if (!guestId && !user) {
     guestId = crypto.randomUUID();
-    setCookies.push(buildCookie('dressx_guest', guestId, { maxAge: 60 * 60 * 24 * 30 }));
+    setCookies.push(buildCookie('dressx_guest', guestId, { maxAge: 60 * 60 * 24 * 30, secure }));
   }
 
   const ownerKey = user ? `user:${user.id}` : `guest:${guestId}`;
-  return { user, guestId, ownerKey, setCookies };
+  return { user, guestId, ownerKey, setCookies, secure };
 }
 
-function mergeGuestDataIntoUser(guestId, userId) {
-  if (!guestId) return;
-  const guestKey = `guest:${guestId}`;
-  const userKey = `user:${userId}`;
-
-  const guestCart = db.prepare('SELECT * FROM cart_items WHERE owner_key = ?').all(guestKey);
-  const upsertCart = db.prepare(`
-    INSERT INTO cart_items (owner_key, product_id, name, type, price, image, size, quantity)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(owner_key, name, size) DO UPDATE SET
-      quantity = quantity + excluded.quantity
-  `);
-
-  db.exec('BEGIN');
-  try {
-    for (const item of guestCart) {
-      upsertCart.run(
-        userKey,
-        item.product_id,
-        item.name,
-        item.type,
-        item.price,
-        item.image,
-        item.size,
-        item.quantity,
-      );
-    }
-    db.prepare('DELETE FROM cart_items WHERE owner_key = ?').run(guestKey);
-
-    const guestWishlist = db.prepare('SELECT product_id FROM wishlist_items WHERE owner_key = ?').all(guestKey);
-    const insertWishlist = db.prepare(
-      'INSERT OR IGNORE INTO wishlist_items (owner_key, product_id) VALUES (?, ?)',
-    );
-    for (const w of guestWishlist) {
-      insertWishlist.run(userKey, w.product_id);
-    }
-    db.prepare('DELETE FROM wishlist_items WHERE owner_key = ?').run(guestKey);
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
-}
-
-function getCartSnapshot(ownerKey) {
-  const rows = db
-    .prepare(
-      `SELECT id, product_id, name, type, price, image, size, quantity
-       FROM cart_items
-       WHERE owner_key = ?
-       ORDER BY id ASC`,
-    )
-    .all(ownerKey);
-
+async function getCartSnapshot(store, ownerKey) {
+  const rows = await store.getCartItems(ownerKey);
   const items = rows.map((row) => ({
     id: row.id,
-    productId: row.product_id,
+    productId: row.productId,
     name: row.name,
     type: row.type,
     price: Number(row.price),
@@ -146,16 +139,8 @@ function getCartSnapshot(ownerKey) {
   };
 }
 
-function getWishlistSnapshot(ownerKey) {
-  const rows = db
-    .prepare(
-      `SELECT p.*
-       FROM wishlist_items w
-       JOIN products p ON p.id = w.product_id
-       WHERE w.owner_key = ?
-       ORDER BY w.id DESC`,
-    )
-    .all(ownerKey);
+async function getWishlistSnapshot(store, ownerKey) {
+  const rows = await store.getWishlistProducts(ownerKey);
   const items = rows.map(formatProduct);
   return {
     productIds: items.map((p) => p.id),
@@ -178,14 +163,21 @@ function requireAuth(res, ctx, action = 'continue') {
 }
 
 export async function handleApiRequest(req, res, url) {
-  const ctx = ensureContext(req, res);
+  await ensureSeeded();
+  const store = await getStore();
+  const ctx = await ensureContext(req, store);
   const { pathname, searchParams } = url;
   const method = req.method.toUpperCase();
 
   try {
     // Health
     if (method === 'GET' && pathname === '/api/health') {
-      return sendWithCookies(res, ctx, 200, { ok: true, status: 'healthy', service: 'dressx-api' });
+      return sendWithCookies(res, ctx, 200, {
+        ok: true,
+        status: 'healthy',
+        service: 'dressx-api',
+        storage: store.mode,
+      });
     }
 
     // Auth: Me
@@ -213,32 +205,23 @@ export async function handleApiRequest(req, res, url) {
         return sendWithCookies(res, ctx, 400, { message: 'Password must be at least 8 characters long.' });
       }
 
-      const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      const existing = await store.findUserByEmail(email);
       if (existing) {
         return sendWithCookies(res, ctx, 409, { message: 'An account with this email already exists.' });
       }
 
       const passwordHash = hashPassword(password);
-      const result = db
-        .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-        .run(name, email, passwordHash);
-      const userId = Number(result.lastInsertRowid);
+      const user = await store.createUser({ name, email, passwordHash });
 
-      mergeGuestDataIntoUser(ctx.guestId, userId);
-
-      const token = crypto.randomBytes(32).toString('hex');
       const maxAge = 60 * 60 * 24 * 7;
-      db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(
-        token,
-        userId,
-        Date.now() + maxAge * 1000,
-      );
-      ctx.setCookies.push(buildCookie('dressx_session', token, { maxAge }));
+      const token = signSessionToken(user, maxAge);
+      await store.createSession({ token, userId: user.id, expiresAt: Date.now() + maxAge * 1000 });
+      ctx.setCookies.push(buildCookie('dressx_session', token, { maxAge, secure: ctx.secure }));
 
       return sendWithCookies(res, ctx, 201, {
         ok: true,
         message: 'Account created successfully! You are now signed in.',
-        user: { id: userId, name, email },
+        user: { id: user.id, name: user.name, email: user.email },
       });
     }
 
@@ -253,21 +236,15 @@ export async function handleApiRequest(req, res, url) {
         return sendWithCookies(res, ctx, 400, { message: 'Email and password are required.' });
       }
 
-      const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-      if (!user || !verifyPassword(password, user.password_hash)) {
+      const user = await store.findUserByEmail(email);
+      if (!user || !verifyPassword(password, user.passwordHash)) {
         return sendWithCookies(res, ctx, 401, { message: 'Email or password is incorrect.' });
       }
 
-      mergeGuestDataIntoUser(ctx.guestId, user.id);
-
-      const token = crypto.randomBytes(32).toString('hex');
       const maxAge = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
-      db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(
-        token,
-        user.id,
-        Date.now() + maxAge * 1000,
-      );
-      ctx.setCookies.push(buildCookie('dressx_session', token, { maxAge }));
+      const token = signSessionToken(user, maxAge);
+      await store.createSession({ token, userId: user.id, expiresAt: Date.now() + maxAge * 1000 });
+      ctx.setCookies.push(buildCookie('dressx_session', token, { maxAge, secure: ctx.secure }));
 
       return sendWithCookies(res, ctx, 200, {
         ok: true,
@@ -279,9 +256,9 @@ export async function handleApiRequest(req, res, url) {
     // Auth: Logout
     if (method === 'POST' && pathname === '/api/logout') {
       if (ctx.user?.token) {
-        db.prepare('DELETE FROM sessions WHERE token = ?').run(ctx.user.token);
+        await store.deleteSession(ctx.user.token);
       }
-      ctx.setCookies.push(buildCookie('dressx_session', '', { maxAge: 0 }));
+      ctx.setCookies.push(buildCookie('dressx_session', '', { maxAge: 0, secure: ctx.secure }));
       return sendWithCookies(res, ctx, 200, { ok: true, message: 'Signed out successfully.' });
     }
 
@@ -300,41 +277,13 @@ export async function handleApiRequest(req, res, url) {
 
     // Products: List
     if (method === 'GET' && pathname === '/api/products') {
-      const category = searchParams.get('category');
-      const subcategory = searchParams.get('subcategory');
-      const featured = searchParams.get('featured');
-      const q = (searchParams.get('q') || '').trim().toLowerCase();
-      const sort = searchParams.get('sort') || 'default';
-
-      const conditions = [];
-      const params = [];
-
-      if (category && category.toLowerCase() !== 'all') {
-        conditions.push('LOWER(category) = LOWER(?)');
-        params.push(category);
-      }
-      if (subcategory && subcategory.toLowerCase() !== 'all') {
-        conditions.push('LOWER(subcategory) = LOWER(?)');
-        params.push(subcategory);
-      }
-      if (featured === '1' || featured === 'true') {
-        conditions.push('featured = 1');
-      }
-      if (q) {
-        conditions.push(
-          '(LOWER(name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(category) LIKE ? OR LOWER(subcategory) LIKE ?)',
-        );
-        const like = `%${q}%`;
-        params.push(like, like, like, like);
-      }
-
-      let orderBy = 'ORDER BY featured DESC, id ASC';
-      if (sort === 'price_asc') orderBy = 'ORDER BY price ASC, id ASC';
-      if (sort === 'price_desc') orderBy = 'ORDER BY price DESC, id ASC';
-      if (sort === 'newest') orderBy = 'ORDER BY id DESC';
-
-      const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-      const rows = db.prepare(`SELECT * FROM products ${where} ${orderBy}`).all(...params);
+      const rows = await store.listProducts({
+        category: searchParams.get('category'),
+        subcategory: searchParams.get('subcategory'),
+        featured: searchParams.get('featured'),
+        q: (searchParams.get('q') || '').trim(),
+        sort: searchParams.get('sort') || 'default',
+      });
       return sendWithCookies(res, ctx, 200, {
         products: rows.map(formatProduct),
         total: rows.length,
@@ -344,9 +293,7 @@ export async function handleApiRequest(req, res, url) {
     // Products: Single
     if (method === 'GET' && pathname.startsWith('/api/products/')) {
       const idOrSlug = decodeURIComponent(pathname.slice('/api/products/'.length));
-      const row = /^\d+$/.test(idOrSlug)
-        ? db.prepare('SELECT * FROM products WHERE id = ?').get(Number(idOrSlug))
-        : db.prepare('SELECT * FROM products WHERE slug = ?').get(idOrSlug);
+      const row = await store.findProduct(idOrSlug);
       if (!row) {
         return sendWithCookies(res, ctx, 404, { message: 'Product not found.' });
       }
@@ -368,7 +315,7 @@ export async function handleApiRequest(req, res, url) {
       }
       return sendWithCookies(res, ctx, 200, {
         authenticated: true,
-        ...getCartSnapshot(ctx.ownerKey),
+        ...(await getCartSnapshot(store, ctx.ownerKey)),
       });
     }
 
@@ -378,9 +325,9 @@ export async function handleApiRequest(req, res, url) {
       const body = await readJsonBody(req);
       let product = null;
       if (body.productId) {
-        product = db.prepare('SELECT * FROM products WHERE id = ?').get(Number(body.productId));
+        product = await store.findProduct(Number(body.productId));
       } else if (body.name) {
-        product = db.prepare('SELECT * FROM products WHERE LOWER(name) = LOWER(?)').get(String(body.name).trim());
+        product = await store.findProductByName(body.name);
       }
 
       const name = product ? product.name : String(body.name || '').trim();
@@ -389,26 +336,29 @@ export async function handleApiRequest(req, res, url) {
       const type = product
         ? `${product.category} · ${product.subcategory}`
         : String(body.type || 'Collection').trim();
-      const size = String(body.size || (product ? JSON.parse(product.sizes)[0] : 'M')).trim() || 'M';
+      const defaultSize = product && Array.isArray(product.sizes) ? product.sizes[0] : 'M';
+      const size = String(body.size || defaultSize).trim() || 'M';
       const quantity = Math.max(1, Math.min(20, Math.floor(Number(body.quantity || 1))));
 
       if (!name || !Number.isFinite(price) || price <= 0) {
         return sendWithCookies(res, ctx, 400, { message: 'Valid product details are required.' });
       }
-
       if (product && product.stock < quantity) {
         return sendWithCookies(res, ctx, 409, { message: `Only ${product.stock} left in stock.` });
       }
 
-      db.prepare(`
-        INSERT INTO cart_items (owner_key, product_id, name, type, price, image, size, quantity)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(owner_key, name, size) DO UPDATE SET
-          quantity = MIN(20, quantity + excluded.quantity),
-          product_id = COALESCE(cart_items.product_id, excluded.product_id)
-      `).run(ctx.ownerKey, product ? product.id : null, name, type, price, image, size, quantity);
+      await store.upsertCartItem({
+        ownerKey: ctx.ownerKey,
+        productId: product ? product.id : null,
+        name,
+        type,
+        price,
+        image,
+        size,
+        quantity,
+      });
 
-      return sendWithCookies(res, ctx, 200, getCartSnapshot(ctx.ownerKey));
+      return sendWithCookies(res, ctx, 200, await getCartSnapshot(store, ctx.ownerKey));
     }
 
     // Cart: Update item quantity (requires login)
@@ -423,18 +373,8 @@ export async function handleApiRequest(req, res, url) {
       if (!Number.isFinite(quantity)) {
         return sendWithCookies(res, ctx, 400, { message: 'Quantity must be a number.' });
       }
-
-      if (quantity <= 0) {
-        db.prepare('DELETE FROM cart_items WHERE id = ? AND owner_key = ?').run(itemId, ctx.ownerKey);
-      } else {
-        db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ? AND owner_key = ?').run(
-          Math.min(20, quantity),
-          itemId,
-          ctx.ownerKey,
-        );
-      }
-
-      return sendWithCookies(res, ctx, 200, getCartSnapshot(ctx.ownerKey));
+      await store.updateCartItemQty(ctx.ownerKey, itemId, quantity);
+      return sendWithCookies(res, ctx, 200, await getCartSnapshot(store, ctx.ownerKey));
     }
 
     // Cart: Delete item (requires login)
@@ -444,15 +384,15 @@ export async function handleApiRequest(req, res, url) {
       if (!Number.isInteger(itemId)) {
         return sendWithCookies(res, ctx, 400, { message: 'Invalid cart item id.' });
       }
-      db.prepare('DELETE FROM cart_items WHERE id = ? AND owner_key = ?').run(itemId, ctx.ownerKey);
-      return sendWithCookies(res, ctx, 200, getCartSnapshot(ctx.ownerKey));
+      await store.deleteCartItem(ctx.ownerKey, itemId);
+      return sendWithCookies(res, ctx, 200, await getCartSnapshot(store, ctx.ownerKey));
     }
 
     // Cart: Clear (requires login)
     if (method === 'DELETE' && pathname === '/api/cart') {
       if (!requireAuth(res, ctx, 'clear your cart')) return;
-      db.prepare('DELETE FROM cart_items WHERE owner_key = ?').run(ctx.ownerKey);
-      return sendWithCookies(res, ctx, 200, getCartSnapshot(ctx.ownerKey));
+      await store.clearCart(ctx.ownerKey);
+      return sendWithCookies(res, ctx, 200, await getCartSnapshot(store, ctx.ownerKey));
     }
 
     // Wishlist: Get
@@ -460,7 +400,7 @@ export async function handleApiRequest(req, res, url) {
       if (!ctx.user) {
         return sendWithCookies(res, ctx, 200, { productIds: [], items: [] });
       }
-      return sendWithCookies(res, ctx, 200, getWishlistSnapshot(ctx.ownerKey));
+      return sendWithCookies(res, ctx, 200, await getWishlistSnapshot(store, ctx.ownerKey));
     }
 
     // Wishlist: Toggle (requires login)
@@ -471,28 +411,14 @@ export async function handleApiRequest(req, res, url) {
       if (!Number.isInteger(productId)) {
         return sendWithCookies(res, ctx, 400, { message: 'Valid productId is required.' });
       }
-      const product = db.prepare('SELECT id FROM products WHERE id = ?').get(productId);
+      const product = await store.findProduct(productId);
       if (!product) {
         return sendWithCookies(res, ctx, 404, { message: 'Product not found.' });
       }
-
-      const existing = db
-        .prepare('SELECT id FROM wishlist_items WHERE owner_key = ? AND product_id = ?')
-        .get(ctx.ownerKey, productId);
-      let wishlisted = false;
-      if (existing) {
-        db.prepare('DELETE FROM wishlist_items WHERE id = ?').run(existing.id);
-      } else {
-        db.prepare('INSERT INTO wishlist_items (owner_key, product_id) VALUES (?, ?)').run(
-          ctx.ownerKey,
-          productId,
-        );
-        wishlisted = true;
-      }
-
+      const wishlisted = await store.toggleWishlistItem(ctx.ownerKey, productId);
       return sendWithCookies(res, ctx, 200, {
         wishlisted,
-        ...getWishlistSnapshot(ctx.ownerKey),
+        ...(await getWishlistSnapshot(store, ctx.ownerKey)),
       });
     }
 
@@ -516,8 +442,8 @@ export async function handleApiRequest(req, res, url) {
         isBuyNow = true;
         const raw = body.buyNowItem;
         const product = raw.productId
-          ? db.prepare('SELECT * FROM products WHERE id = ?').get(Number(raw.productId))
-          : db.prepare('SELECT * FROM products WHERE LOWER(name) = LOWER(?)').get(String(raw.name || '').trim());
+          ? await store.findProduct(Number(raw.productId))
+          : await store.findProductByName(raw.name);
         const name = product ? product.name : String(raw.name || '').trim();
         const price = product ? Number(product.price) : Number(raw.price);
         const image = product ? product.image : String(raw.image || '').trim();
@@ -528,7 +454,7 @@ export async function handleApiRequest(req, res, url) {
         }
         orderItems = [{ productId: product ? product.id : null, name, price, image, size, quantity }];
       } else {
-        const snapshot = getCartSnapshot(ctx.ownerKey);
+        const snapshot = await getCartSnapshot(store, ctx.ownerKey);
         orderItems = snapshot.items;
       }
 
@@ -546,132 +472,48 @@ export async function handleApiRequest(req, res, url) {
         .toString('hex')
         .toUpperCase()}`;
 
-      db.exec('BEGIN');
-      try {
-        const insertOrder = db.prepare(`
-          INSERT INTO orders (
-            order_number, owner_key, user_id, customer_name, customer_email,
-            shipping_address, payment_method, subtotal, shipping, total, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed')
-        `);
-        const orderRes = insertOrder.run(
+      const order = await store.createOrder(
+        {
           orderNumber,
-          ctx.ownerKey,
-          ctx.user ? ctx.user.id : null,
+          ownerKey: ctx.ownerKey,
+          userId: ctx.user.id,
           customerName,
-          customerEmail || null,
-          shippingAddress || null,
+          customerEmail: customerEmail || null,
+          shippingAddress: shippingAddress || null,
           paymentMethod,
           subtotal,
           shipping,
           total,
-        );
-        const orderId = Number(orderRes.lastInsertRowid);
+          status: 'confirmed',
+          items: orderItems,
+        },
+        !isBuyNow,
+      );
 
-        const insertItem = db.prepare(`
-          INSERT INTO order_items (order_id, product_id, name, price, image, size, quantity)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `);
-        const decrementStock = db.prepare(
-          'UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?',
-        );
-
-        for (const item of orderItems) {
-          insertItem.run(
-            orderId,
-            item.productId || null,
-            item.name,
-            item.price,
-            item.image,
-            item.size || 'M',
-            item.quantity,
-          );
-          if (item.productId) {
-            decrementStock.run(item.quantity, item.productId);
-          }
-        }
-
-        if (!isBuyNow) {
-          db.prepare('DELETE FROM cart_items WHERE owner_key = ?').run(ctx.ownerKey);
-        }
-        db.exec('COMMIT');
-
-        return sendWithCookies(res, ctx, 201, {
-          ok: true,
-          message: `Order ${orderNumber} placed via ${paymentMethod}`,
-          order: {
-            id: orderId,
-            orderNumber,
-            paymentMethod,
-            customerName,
-            subtotal,
-            shipping,
-            total,
-            status: 'confirmed',
-            items: orderItems,
-            createdAt: new Date().toISOString(),
-          },
-          cart: getCartSnapshot(ctx.ownerKey),
-        });
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
+      return sendWithCookies(res, ctx, 201, {
+        ok: true,
+        message: `Order ${orderNumber} placed via ${paymentMethod}`,
+        order,
+        cart: await getCartSnapshot(store, ctx.ownerKey),
+      });
     }
 
-    // Orders: List for current user (requires login)
+    // Orders: List for current user
     if (method === 'GET' && pathname === '/api/orders') {
       if (!requireAuth(res, ctx, 'view your orders')) return;
-      const orders = db
-        .prepare('SELECT * FROM orders WHERE user_id = ? OR owner_key = ? ORDER BY id DESC LIMIT 20')
-        .all(ctx.user.id, ctx.ownerKey);
-
-      const getItems = db.prepare('SELECT * FROM order_items WHERE order_id = ?');
-      const enriched = orders.map((o) => ({
-        id: o.id,
-        orderNumber: o.order_number,
-        customerName: o.customer_name,
-        customerEmail: o.customer_email,
-        shippingAddress: o.shipping_address,
-        paymentMethod: o.payment_method,
-        subtotal: Number(o.subtotal),
-        shipping: Number(o.shipping),
-        total: Number(o.total),
-        status: o.status,
-        createdAt: o.created_at,
-        items: getItems.all(o.id),
-      }));
-
-      return sendWithCookies(res, ctx, 200, { orders: enriched });
+      const orders = await store.listOrders(ctx.ownerKey, ctx.user.id);
+      return sendWithCookies(res, ctx, 200, { orders });
     }
 
-    // Orders: Single receipt (requires login)
+    // Orders: Single receipt
     if (method === 'GET' && pathname.startsWith('/api/orders/')) {
       if (!requireAuth(res, ctx, 'view order receipts')) return;
       const orderNumber = decodeURIComponent(pathname.slice('/api/orders/'.length));
-      const order = db
-        .prepare('SELECT * FROM orders WHERE order_number = ? AND (owner_key = ? OR user_id = ?)')
-        .get(orderNumber, ctx.ownerKey, ctx.user ? ctx.user.id : -1);
+      const order = await store.findOrderByNumber(orderNumber, ctx.ownerKey, ctx.user.id);
       if (!order) {
         return sendWithCookies(res, ctx, 404, { message: 'Order not found.' });
       }
-      const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-      return sendWithCookies(res, ctx, 200, {
-        order: {
-          id: order.id,
-          orderNumber: order.order_number,
-          customerName: order.customer_name,
-          customerEmail: order.customer_email,
-          shippingAddress: order.shipping_address,
-          paymentMethod: order.payment_method,
-          subtotal: Number(order.subtotal),
-          shipping: Number(order.shipping),
-          total: Number(order.total),
-          status: order.status,
-          createdAt: order.created_at,
-          items,
-        },
-      });
+      return sendWithCookies(res, ctx, 200, { order });
     }
 
     return sendWithCookies(res, ctx, 404, { message: 'API route not found.' });

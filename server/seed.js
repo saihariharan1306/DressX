@@ -1,4 +1,4 @@
-import { db, hashPassword } from './db.js';
+import { getStore, hashPassword } from './store.js';
 
 const PRODUCTS = [
   // Featured / Home Best Sellers
@@ -346,43 +346,25 @@ const PRODUCTS = [
   },
 ];
 
-export function seedDatabase() {
-  const upsertProduct = db.prepare(`
-    INSERT INTO products (slug, name, category, subcategory, price, badge, image, alt, description, sizes, stock, featured)
-    VALUES (@slug, @name, @category, @subcategory, @price, @badge, @image, @alt, @description, @sizes, @stock, @featured)
-    ON CONFLICT(slug) DO UPDATE SET
-      name = excluded.name,
-      category = excluded.category,
-      subcategory = excluded.subcategory,
-      price = excluded.price,
-      badge = excluded.badge,
-      image = excluded.image,
-      alt = excluded.alt,
-      description = excluded.description,
-      sizes = excluded.sizes,
-      featured = excluded.featured
-  `);
+let seedPromise = null;
 
-  db.exec('BEGIN');
-  try {
-    for (const product of PRODUCTS) {
-      upsertProduct.run({
-        ...product,
-        sizes: JSON.stringify(product.sizes),
-      });
-    }
+export async function seedDatabase() {
+  const store = await getStore();
+  await store.upsertSeedProducts(PRODUCTS);
+  await store.ensureSeedUser({
+    name: 'Alex Morgan',
+    email: 'demo@dressx.com',
+    passwordHash: hashPassword('password123'),
+  });
+  return store;
+}
 
-    const existingDemo = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@dressx.com');
-    if (!existingDemo) {
-      db.prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)').run(
-        'Alex Morgan',
-        'demo@dressx.com',
-        hashPassword('password123'),
-      );
-    }
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
+export function ensureSeeded() {
+  if (!seedPromise) {
+    seedPromise = seedDatabase().catch((err) => {
+      seedPromise = null;
+      throw err;
+    });
   }
+  return seedPromise;
 }

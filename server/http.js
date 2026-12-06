@@ -18,10 +18,19 @@ export function parseCookies(req) {
   return cookies;
 }
 
+export function isHttpsRequest(req) {
+  const proto = req?.headers?.['x-forwarded-proto'];
+  if (typeof proto === 'string') {
+    return proto.split(',')[0].trim().toLowerCase() === 'https';
+  }
+  return Boolean(req?.socket?.encrypted);
+}
+
 export function buildCookie(name, value, options = {}) {
   const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${options.path || '/'}`];
   if (options.httpOnly !== false) parts.push('HttpOnly');
   parts.push(`SameSite=${options.sameSite || 'Lax'}`);
+  if (options.secure) parts.push('Secure');
   if (typeof options.maxAge === 'number') {
     parts.push(`Max-Age=${options.maxAge}`);
     if (options.maxAge <= 0) {
@@ -42,6 +51,35 @@ export function sendJson(res, status, payload, extraHeaders = {}) {
 }
 
 export async function readJsonBody(req, maxBytes = 1024 * 1024) {
+  // Vercel and some runtimes pre-parse req.body before invoking the handler.
+  if (req.body !== undefined && req.body !== null) {
+    if (Buffer.isBuffer(req.body)) {
+      const raw = req.body.toString('utf8').trim();
+      if (!raw) return {};
+      try {
+        return JSON.parse(raw);
+      } catch {
+        const err = new Error('Invalid JSON payload');
+        err.status = 400;
+        throw err;
+      }
+    }
+    if (typeof req.body === 'string') {
+      const raw = req.body.trim();
+      if (!raw) return {};
+      try {
+        return JSON.parse(raw);
+      } catch {
+        const err = new Error('Invalid JSON payload');
+        err.status = 400;
+        throw err;
+      }
+    }
+    if (typeof req.body === 'object') {
+      return req.body;
+    }
+  }
+
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
