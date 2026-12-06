@@ -1,12 +1,27 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/Login.html", "destination": "/login.html" },
-    { "source": "/women.html", "destination": "/Women.html" },
-    { "source": "/men.html", "destination": "/Men.html" },
-    { "source": "/accessories.html", "destination": "/Accessories.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__api_path=$1"
+    },
+    {
+      "source": "/Login.html",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/women.html",
+      "destination": "/Women.html"
+    },
+    {
+      "source": "/men.html",
+      "destination": "/Men.html"
+    },
+    {
+      "source": "/accessories.html",
+      "destination": "/Accessories.html"
+    }
   ]
 }
